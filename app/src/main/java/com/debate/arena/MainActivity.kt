@@ -9,8 +9,6 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
-import com.chaquo.python.PyException
-import com.chaquo.python.Python
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.progressindicator.LinearProgressIndicator
@@ -192,38 +190,19 @@ class MainActivity : AppCompatActivity() {
         outputText.text = ""
 
         lifecycleScope.launch {
-            val pyModule = Python.getInstance().getModule("main")
-            val cfg = mapOf(
-                "base_url" to baseUrl,
-                "keys" to keys,
-            )
-            try {
-                val result = withContext(Dispatchers.IO) {
-                    pyModule.callAttr("debate", topic, rounds, cfg)
-                }
-                val ok = result.asMap()["ok"] as? Boolean ?: false
-                val logText = result.asMap()["log"] as? String ?: ""
-                val resultText = result.asMap()["result"] as? String ?: ""
-                val err = result.asMap()["error"] as? String
-
-                outputText.text = logText
-                if (ok) {
-                    saveToFile(resultText)
-                    toast("辩论完成，结果已保存到文件")
-                } else {
-                    toast("失败：" + (err ?: "未知错误"))
-                }
-            } catch (e: PyException) {
-                outputText.text = "Python 异常：\n" + (e.message ?: e.toString())
-                toast("Python 调用失败")
-            } catch (e: Exception) {
-                outputText.text = "异常：\n" + (e.message ?: e.toString())
-                toast("发生错误")
-            } finally {
-                startButton.isEnabled = true
-                startButton.text = "开始辩论"
-                progress.isVisible = false
+            val result = withContext(Dispatchers.IO) {
+                DebateEngine.debate(topic, rounds, baseUrl, keys)
             }
+            outputText.text = result.log
+            if (result.ok) {
+                saveToFile(result.result)
+                toast("辩论完成，结果已保存到文件")
+            } else {
+                toast("失败：" + (result.error ?: "未知错误"))
+            }
+            startButton.isEnabled = true
+            startButton.text = "开始辩论"
+            progress.isVisible = false
         }
     }
 
