@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="deep_purple">#4A148C</color>
+    <color name="deep_purple_dark">#311B92</color>
+    <color name="accent_teal">#00897B</color>
+    <color name="white">#FFFFFF</color>
+    <color name="bg_dark">#121212</color>
+    <color name="panel">#1E1E1E</color>
+    <color name="text_primary">#E0E0E0</color>
+    <color name="text_secondary">#9E9E9E</color>
+    <color name="positive_red">#E53935</color>
+    <color name="negative_blue">#1E88E5</color>
+    <color name="judge_gold">#FBC02D</color>
+</resources>

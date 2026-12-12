@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "updated": "2026-12-12T18:20:00+08:00",
+  "title": "🎉 DebateArena v1.0 已发布",
+  "message": "双AI对抗辩论正式上线！正方 DeepSeek-V4.1-Flash、反方 Qwen3.8-Flash-Next、裁判 Gemma-4-31B-IT。支持 5 路密钥自动轮换、6 大战场维度、最多 10 轮对抗辩论。输入议题即可开辩！",
+  "severity": "info"
+}
