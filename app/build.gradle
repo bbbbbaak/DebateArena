@@ -19,10 +19,12 @@ android {
 
     signingConfigs {
         release {
+            // 密码从 gradle.properties 读取（勿提交真实密码到公开仓库）
+            def ksPwd = project.findProperty('RELEASE_STORE_PASSWORD') ?: 'debate123'
             storeFile file('/root/workspace/DebateArena/signing/debate-release.jks')
-            storePassword 'debate123'
+            storePassword ksPwd
             keyAlias 'debate'
-            keyPassword 'debate123'
+            keyPassword ksPwd
         }
     }
 
