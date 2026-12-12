@@ -29,7 +29,7 @@ class MainActivity : AppCompatActivity() {
         const val DEFAULT_BASE_URL =
             "https://developer.amd.com.cn/radeon/api/v1/chat/completions"
         const val ANNOUNCEMENT_URL =
-            "https://raw.githubusercontent.com/bbbbbaak/DebateArena/main/announcement.json"
+            "https://api.github.com/repos/bbbbbaak/DebateArena/contents/announcement.json"
         const val ANNOUNCEMENT_PREF = "last_announcement"
     }
 
@@ -98,15 +98,22 @@ class MainActivity : AppCompatActivity() {
                     fetchUrl(ANNOUNCEMENT_URL)
                 }
                 if (jsonStr.isNullOrBlank()) return@launch
-                val obj = JSONObject(jsonStr)
+                // api.github.com 返回 {"content": "<base64>"}，需解码出真正的公告 JSON
+                val apiObj = JSONObject(jsonStr)
+                val contentB64 = apiObj.optString("content", "")
+                if (contentB64.isEmpty()) return@launch
+                val announceJson = String(
+                    android.util.Base64.decode(contentB64, android.util.Base64.DEFAULT)
+                )
+                val obj = JSONObject(announceJson)
                 val title = obj.optString("title", "云公告")
                 val message = obj.optString("message", "")
                 val severity = obj.optString("severity", "info")
 
                 // 只在内容变化时弹一次
                 val last = prefs.getString(ANNOUNCEMENT_PREF, "")
-                if (jsonStr == last) return@launch
-                prefs.edit().putString(ANNOUNCEMENT_PREF, jsonStr).apply()
+                if (announceJson == last) return@launch
+                prefs.edit().putString(ANNOUNCEMENT_PREF, announceJson).apply()
 
                 AlertDialog.Builder(this@MainActivity)
                     .setTitle(title)
