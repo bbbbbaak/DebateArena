@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.os.Bundle
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
@@ -19,13 +20,19 @@ import com.google.android.material.textview.MaterialTextView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 
 class MainActivity : AppCompatActivity() {
 
     private companion object {
         const val DEFAULT_BASE_URL =
             "https://developer.amd.com.cn/radeon/api/v1/chat/completions"
+        const val ANNOUNCEMENT_URL =
+            "https://raw.githubusercontent.com/bbbbbaak/DebateArena/main/announcement.json"
+        const val ANNOUNCEMENT_PREF = "last_announcement"
     }
 
     private lateinit var topicInput: TextInputEditText
@@ -81,6 +88,53 @@ class MainActivity : AppCompatActivity() {
 
         startButton.setOnClickListener { runDebate() }
         copyButton.setOnClickListener { copyResult(it) }
+
+        fetchAnnouncement()
+    }
+
+    // 从 GitHub 拉取云公告并弹窗显示（失败静默，不打扰使用）
+    private fun fetchAnnouncement() {
+        lifecycleScope.launch {
+            try {
+                val jsonStr = withContext(Dispatchers.IO) {
+                    fetchUrl(ANNOUNCEMENT_URL)
+                }
+                if (jsonStr.isNullOrBlank()) return@launch
+                val obj = JSONObject(jsonStr)
+                val title = obj.optString("title", "云公告")
+                val message = obj.optString("message", "")
+                val severity = obj.optString("severity", "info")
+
+                // 只在内容变化时弹一次
+                val last = prefs.getString(ANNOUNCEMENT_PREF, "")
+                if (jsonStr == last) return@launch
+                prefs.edit().putString(ANNOUNCEMENT_PREF, jsonStr).apply()
+
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle(title)
+                    .setMessage(message)
+                    .setPositiveButton("知道了", null)
+                    .show()
+            } catch (e: Exception) {
+                // 网络失败或公告不可用 -> 静默
+            }
+        }
+    }
+
+    private fun fetchUrl(urlStr: String): String? {
+        return try {
+            val conn = URL(urlStr).openConnection() as HttpURLConnection
+            conn.connectTimeout = 8000
+            conn.readTimeout = 8000
+            conn.requestMethod = "GET"
+            conn.setRequestProperty("User-Agent", "DebateArena-Android")
+            val code = conn.responseCode
+            if (code == 200) {
+                conn.inputStream.bufferedReader().use { it.readText() }
+            } else null
+        } catch (e: Exception) {
+            null
+        }
     }
 
     private fun loadSavedConfig() {
